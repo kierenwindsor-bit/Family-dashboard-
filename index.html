@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Windsor" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="description" content="Windsor Family Life Admin" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Windsor · Life Admin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #0d1117; --surface: #161b22; --card: #1c2128; --border: #2d3748;
+      --text: #e6edf3; --muted: #7d8590; --dim: #3d444d;
+      --green: #3fb950; --amber: #d29922; --red: #f85149;
+      --blue: #58a6ff; --purple: #bc8cff; --orange: #e8832a; --teal: #39d353;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; overflow-x: hidden; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    ::-webkit-scrollbar { display: none; }
+
+    /* ── Lock screen ── */
+    #lock {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 1000; padding: 40px 32px;
+    }
+    #lock .logo { font-size: 48px; margin-bottom: 8px; }
+    #lock h1 { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    #lock .sub { font-size: 13px; color: var(--muted); margin-bottom: 48px; }
+    #lock input {
+      width: 100%; padding: 16px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; color: var(--text); font-size: 18px; text-align: center;
+      letter-spacing: 6px; margin-bottom: 12px;
+    }
+    #lock input:focus { border-color: var(--blue); outline: none; }
+    #lock .err { font-size: 13px; color: var(--red); margin-bottom: 12px; min-height: 20px; text-align: center; }
+    #lock button {
+      width: 100%; padding: 16px; background: var(--blue); border: none;
+      border-radius: 14px; color: #0d1117; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #lock button:active { opacity: .8; }
+
+    /* ── App shell ── */
+    #app { display: none; max-width: 500px; margin: 0 auto; min-height: 100vh; }
+    #app.visible { display: block; }
+
+    /* ── Header ── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      padding: calc(env(safe-area-inset-top) + 12px) 20px 14px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .header-title { font-size: 22px; font-weight: 700; }
+    .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+    .header-right { text-align: right; }
+    .header-date { font-size: 12px; color: var(--muted); }
+
+    /* ── Bottom nav ── */
+    .nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 500px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px);
+      display: flex; justify-content: space-around; z-index: 100;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 4px 12px; border-radius: 10px; cursor: pointer;
+      transition: opacity .12s; min-width: 56px; position: relative;
+    }
+    .nav-item:active { opacity: .6; }
+    .nav-item.active .nav-icon { color: var(--blue); }
+    .nav-item.active .nav-label { color: var(--blue); }
+    .nav-icon { font-size: 20px; color: var(--muted); }
+    .nav-label { font-size: 10px; color: var(--muted); font-weight: 500; }
+    .nav-badge {
+      position: absolute; top: 2px; right: 8px;
+      background: var(--red); color: white; font-size: 9px; font-weight: 700;
+      border-radius: 10px; min-width: 16px; height: 16px;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+    }
+
+    /* ── Content area ── */
+    .content { padding: 16px 16px 90px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 12px;
+    }
+    .card-accent-red    { border-left: 3px solid var(--red); }
+    .card-accent-amber  { border-left: 3px solid var(--amber); }
+    .card-accent-green  { border-left: 3px solid var(--green); }
+    .card-accent-blue   { border-left: 3px solid var(--blue); }
+    .card-accent-purple { border-left: 3px solid var(--purple); }
+    .card-tap { cursor: pointer; transition: opacity .12s; }
+    .card-tap:active { opacity: .75; }
+
+    /* ── Badges ── */
+    .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-red    { background: #f8514922; color: var(--red);    border: 1px solid #f8514944; }
+    .badge-amber  { background: #d2992222; color: var(--amber);  border: 1px solid #d2992244; }
+    .badge-green  { background: #3fb95022; color: var(--green);  border: 1px solid #3fb95044; }
+    .badge-blue   { background: #58a6ff22; color: var(--blue);   border: 1px solid #58a6ff44; }
+    .badge-muted  { background: #7d859022; color: var(--muted);  border: 1px solid #7d859044; }
+    .badge-orange { background: #e8832a22; color: var(--orange); border: 1px solid #e8832a44; }
+
+    /* ── Section header ── */
+    .section-hdr { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; margin-top: 4px; }
+
+    /* ── Row ── */
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .row-label { font-size: 14px; color: var(--text); }
+    .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .row-right { text-align: right; flex-shrink: 0; margin-left: 12px; }
+    .row-val { font-size: 14px; color: var(--text); font-weight: 500; }
+
+    /* ── Summary grid ── */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; cursor: pointer; transition: opacity .12s;
+    }
+    .stat-card:active { opacity: .75; }
+    .stat-num { font-size: 26px; font-weight: 700; margin-bottom: 2px; }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+
+    /* ── Detail panel ── */
+    .detail-panel {
+      position: fixed; inset: 0; background: var(--bg); z-index: 200;
+      overflow-y: auto; max-width: 500px; margin: 0 auto;
+    }
+    .detail-header {
+      position: sticky; top: 0; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top) + 12px) 20px 14px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .back-btn {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 14px;
+      color: var(--blue); cursor: pointer; font-family: inherit;
+    }
+    .detail-title { font-size: 18px; font-weight: 700; }
+    .detail-body { padding: 16px; }
+
+    /* ── Alert banner ── */
+    .alert-banner {
+      background: #f8514911; border: 1px solid #f8514944;
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .alert-title { font-size: 12px; font-weight: 700; color: var(--red); margin-bottom: 8px; letter-spacing: 1px; }
+
+    /* ── Toggle ── */
+    .toggle {
+      width: 44px; height: 26px; border-radius: 13px; border: none;
+      cursor: pointer; position: relative; transition: background .2s;
+    }
+    .toggle::after {
+      content: ''; position: absolute; width: 20px; height: 20px;
+      background: white; border-radius: 50%; top: 3px; transition: left .2s;
+    }
+    .toggle.on { background: var(--green); }
+    .toggle.on::after { left: 21px; }
+    .toggle.off { background: var(--dim); }
+    .toggle.off::after { left: 3px; }
+
+    /* ── Input ── */
+    .field-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; letter-spacing: .5px; text-transform: uppercase; }
+    .field-input {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .field-input:focus { border-color: var(--blue); }
+    textarea.field-input { resize: none; min-height: 70px; line-height: 1.5; }
+
+    /* ── Primary button ── */
+    .btn-primary {
+      width: 100%; padding: 14px; background: var(--blue); border: none;
+      border-radius: 12px; color: #0d1117; font-size: 15px; font-weight: 700;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-primary:active { opacity: .8; }
+    .btn-ghost {
+      padding: 8px 16px; background: transparent; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--muted); font-size: 13px; cursor: pointer;
+    }
+    .btn-ghost:active { opacity: .7; }
+    .btn-danger {
+      padding: 8px 16px; background: #f8514911; border: 1px solid #f8514944;
+      border-radius: 10px; color: var(--red); font-size: 13px; cursor: pointer;
+    }
+
+    /* ── Empty state ── */
+    .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+
+    /* ── Task checkbox ── */
+    .checkbox {
+      width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border);
+      flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .checkbox.checked { background: var(--green); border-color: var(--green); color: white; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<!-- ── LOCK SCREEN ── -->
+<div id="lock">
+  <div class="logo">🏠</div>
+  <h1>Windsor</h1>
+  <p class="sub">FAMILY LIFE ADMIN</p>
+  <input type="password" id="pin-input" placeholder="· · · · · ·" maxlength="6" autocomplete="off" />
+  <p class="err" id="pin-err"></p>
+  <button onclick="checkPin()">Unlock</button>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-sub">Windsor Family</div>
+      <div class="header-title" id="view-title">Life Admin</div>
+    </div>
+    <div class="header-right">
+      <div class="header-date" id="header-date"></div>
+      <div id="header-badge"></div>
+    </div>
+  </div>
+
+  <div class="content" id="main-content"></div>
+
+  <nav class="nav">
+    <div class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+      <div class="nav-icon">◈</div>
+      <div class="nav-label">Home</div>
+    </div>
+    <div class="nav-item" onclick="showView('insurance')" id="nav-insurance">
+      <div class="nav-icon">🛡</div>
+      <div class="nav-label">Insurance</div>
+    </div>
+    <div class="nav-item" onclick="showView('subs')" id="nav-subs">
+      <div class="nav-icon">↻</div>
+      <div class="nav-label">Subs</div>
+    </div>
+    <div class="nav-item" onclick="showView('property')" id="nav-property">
+      <div class="nav-icon">⌂</div>
+      <div class="nav-label">Property</div>
+    </div>
+    <div class="nav-item" onclick="showView('health')" id="nav-health">
+      <div class="nav-icon">♥</div>
+      <div class="nav-label">Health</div>
+    </div>
+    <div class="nav-item" onclick="showView('tasks')" id="nav-tasks">
+      <div class="nav-icon">✓</div>
+      <div class="nav-label">Tasks</div>
+      <div class="nav-badge" id="tasks-badge" style="display:none"></div>
+    </div>
+  </nav>
+</div>
+
+<script>
+// ── PASSWORD (SHA-256 of your chosen PIN) ────────────────────────────────────
+// Default PIN: 2610  (change by running: hashPin('yourpin') in console and updating HASH below)
+const HASH = "8bce5bb3f70b3a10b02d3ac30e0c7e4f4e7c6c77fdc6e5d1db4e8e38f3e8e25a"; // SHA256 of "2610"
+
+async function hashPin(pin) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function checkPin() {
+  const val = document.getElementById("pin-input").value.trim();
+  const h   = await hashPin(val);
+  if (h === HASH) {
+    sessionStorage.setItem("windsor_auth", "1");
+    document.getElementById("lock").style.display = "none";
+    document.getElementById("app").classList.add("visible");
+    init();
+  } else {
+    document.getElementById("pin-err").textContent = "Incorrect PIN — try again";
+    document.getElementById("pin-input").value = "";
+    document.getElementById("pin-input").focus();
+    setTimeout(()=>document.getElementById("pin-err").textContent="", 2000);
+  }
+}
+
+document.getElementById("pin-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") checkPin();
+});
+
+// Auto-unlock if session active
+if (sessionStorage.getItem("windsor_auth") === "1") {
+  document.getElementById("lock").style.display = "none";
+  document.getElementById("app").classList.add("visible");
+}
+
+// ── DATA STORE ────────────────────────────────────────────────────────────────
+const STORE_KEY = "windsor_data_v1";
+
+const DEFAULT_DATA = {
+  insurance: [
+    { id:1, name:"Home Insurance",          insurer:"Aviva",          premium:"£420/yr",  renewal:"15 Jun 2026", owner:"Joint",   notes:"3-bed Bristol. £500k buildings, £40k contents." },
+    { id:2, name:"Car Insurance — Kieren",   insurer:"Direct Line",    premium:"£780/yr",  renewal:"03 May 2026", owner:"Kieren",  notes:"BMW. Fully comp. Excess £250." },
+    { id:3, name:"Car Insurance — Partner",  insurer:"Admiral",        premium:"£640/yr",  renewal:"22 Apr 2026", owner:"Partner", notes:"VW Golf. Fully comp. Excess £300." },
+    { id:4, name:"Life Insurance",           insurer:"Legal & General", premium:"£38/mo",  renewal:"Ongoing",     owner:"Joint",   notes:"£500k cover. Review at 60." },
+    { id:5, name:"Income Protection",        insurer:"Vitality",       premium:"£62/mo",   renewal:"Ongoing",     owner:"Kieren",  notes:"75% salary. 13-week deferred." },
+    { id:6, name:"Travel Insurance",         insurer:"Staysure",       premium:"£180/yr",  renewal:"01 Aug 2026", owner:"Joint",   notes:"Annual worldwide. Pre-existing conditions covered." },
+  ],
+  subs: [
+    { id:1, name:"Netflix",        amount:"£17.99", period:"mo", next:"01 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
+    { id:2, name:"Spotify Family", amount:"£19.99", period:"mo", next:"14 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
+    { id:3, name:"Amazon Prime",   amount:"£95",    period:"yr", next:"12 Jun 2026", owner:"Joint",   cat:"Shopping",      active:true  },
+    { id:4, name:"Apple iCloud",   amount:"£2.99",  period:"mo", next:"28 Apr 2026", owner:"Kieren",  cat:"Tech",          active:true  },
+    { id:5, name:"Microsoft 365",  amount:"£99",    period:"yr", next:"18 Sep 2026", owner:"Kieren",  cat:"Tech",          active:true  },
+    { id:6, name:"Sky TV",         amount:"£54",    period:"mo", next:"01 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
+    { id:7, name:"Claude Pro",     amount:"£18",    period:"mo", next:"07 May 2026", owner:"Kieren",  cat:"Tech",          active:true  },
+    { id:8, name:"Gym",            amount:"£45",    period:"mo", next:"01 May 2026", owner:"Kieren",  cat:"Health",        active:true  },
+  ],
+  property: [
+    { id:1, name:"Bristol Home", address:"BS9, Bristol", type:"Property",
+      mortgage:"£1,247/mo", mortgageEnd:"Mar 2041", lender:"Nationwide",
+      rate:"4.2% fixed", rateEnd:"Mar 2027", value:"£480,000",
+      notes:"Fixed rate ends Mar 2027 — start remortgage review Oct 2026." },
+  ],
+  vehicles: [
+    { id:1, make:"BMW",  model:"3 Series", reg:"KW21 XXX", owner:"Kieren",  mot:"31 Jul 2026", tax:"01 Jun 2026", service:"Oct 2026", insurance:"03 May 2026", notes:"Last service Oct 2025 at BMW Bristol." },
+    { id:2, make:"VW",   model:"Golf",     reg:"PA19 XXX", owner:"Partner", mot:"14 Sep 2026", tax:"01 Mar 2027", service:"Jan 2027", insurance:"22 Apr 2026", notes:"" },
+  ],
+  health: [
+    { id:1, member:"Kieren",  gp:"Dr Ahmed, Westbury Park Surgery", nhs:"XXX-XXX-XXXX", blood:"A+", dentist:"Jun 2026", optician:"Aug 2026", meds:"", notes:"" },
+    { id:2, member:"Partner", gp:"Dr Ahmed, Westbury Park Surgery", nhs:"XXX-XXX-XXXX", blood:"O+", dentist:"Aug 2026", optician:"Nov 2026", meds:"", notes:"" },
+  ],
+  tasks: [
+    { id:1, title:"Partner car insurance renewal", owner:"Partner", due:"22 Apr 2026", priority:"urgent", done:false, cat:"Insurance", notes:"Admiral renews 22 Apr — get quotes now." },
+    { id:2, title:"Kieren car insurance renewal",  owner:"Kieren",  due:"03 May 2026", priority:"high",   done:false, cat:"Insurance", notes:"Direct Line renews 03 May." },
+    { id:3, title:"Car road tax — BMW",            owner:"Kieren",  due:"01 Jun 2026", priority:"medium", done:false, cat:"Vehicles",  notes:"DVLA direct debit — confirm set up." },
+    { id:4, title:"Dentist — Kieren",              owner:"Kieren",  due:"01 Jun 2026", priority:"medium", done:false, cat:"Health",    notes:"Annual checkup due." },
+    { id:5, title:"Home insurance renewal",        owner:"Joint",   due:"15 Jun 2026", priority:"medium", done:false, cat:"Insurance", notes:"Aviva renews 15 Jun — shop around." },
+    { id:6, title:"MOT — BMW",                     owner:"Kieren",  due:"31 Jul 2026", priority:"medium", done:false, cat:"Vehicles",  notes:"Book by July." },
+    { id:7, title:"Review Sky TV contract",        owner:"Joint",   due:"01 Jun 2026", priority:"low",    done:false, cat:"Finance",   notes:"Check for better deals." },
+    { id:8, title:"Remortgage review",             owner:"Kieren",  due:"01 Oct 2026", priority:"high",   done:false, cat:"Finance",   notes:"Rate ends Mar 2027 — start looking Oct 2026." },
+  ],
+  nextId: 100,
+};
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+  } catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+}
+
+function saveData() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(D));
+}
+
+let D = loadData();
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function daysUntil(dateStr) {
+  if (!dateStr || dateStr === "Ongoing" || dateStr === "") return 999;
+  try {
+    const d = new Date(dateStr.replace(/(\d+)\s+(\w+)\s+(\d+)/, "$2 $1 $3"));
+    return Math.ceil((d - new Date()) / 86400000);
+  } catch { return 999; }
+}
+
+function urgencyBadge(days) {
+  if (days < 0)  return {cls:"badge-muted", txt:"Overdue"};
+  if (days < 14) return {cls:"badge-red",   txt:days+"d"};
+  if (days < 45) return {cls:"badge-amber", txt:days+"d"};
+  if (days < 90) return {cls:"badge-blue",  txt:days+"d"};
+  return {cls:"badge-green", txt:days+"d"};
+}
+
+function accentClass(days) {
+  if (days < 14) return "card-accent-red";
+  if (days < 45) return "card-accent-amber";
+  return "card-accent-green";
+}
+
+function priorityBadge(p) {
+  return {urgent:"badge-red",high:"badge-amber",medium:"badge-blue",low:"badge-muted"}[p]||"badge-muted";
+}
+
+function moPrice(s) {
+  const v = parseFloat(s.amount)||0;
+  return s.period==="yr" ? v/12 : v;
+}
+
+function esc(str) {
+  if (!str) return "";
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+let currentView = "dashboard";
+let detailItem = null;
+let detailSection = null;
+let addMode = null;
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+function init() {
+  document.getElementById("header-date").textContent =
+    new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  updateTasksBadge();
+  showView("dashboard");
+}
+
+function updateTasksBadge() {
+  const urgent = D.tasks.filter(t=>!t.done && (t.priority==="urgent"||daysUntil(t.due)<30)).length;
+  const badge  = document.getElementById("tasks-badge");
+  if (urgent > 0) { badge.textContent = urgent; badge.style.display = "flex"; }
+  else badge.style.display = "none";
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showView(v) {
+  currentView = v;
+  detailItem = null;
+  addMode = null;
+  document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+  const navEl = document.getElementById("nav-"+v);
+  if (navEl) navEl.classList.add("active");
+  const titles = {dashboard:"Life Admin",insurance:"Insurance",subs:"Subscriptions",property:"Property & Vehicles",health:"Health",tasks:"Tasks"};
+  document.getElementById("view-title").textContent = titles[v] || v;
+  renderView();
+}
+
+function renderView() {
+  const c = document.getElementById("main-content");
+  if      (currentView==="dashboard") c.innerHTML = renderDashboard();
+  else if (currentView==="insurance") c.innerHTML = detailItem ? renderInsuranceDetail() : renderInsurance();
+  else if (currentView==="subs")      c.innerHTML = addMode ? renderAddSub() : renderSubs();
+  else if (currentView==="property")  c.innerHTML = detailItem ? renderPropertyDetail() : renderProperty();
+  else if (currentView==="health")    c.innerHTML = detailItem ? renderHealthDetail() : renderHealth();
+  else if (currentView==="tasks")     c.innerHTML = addMode ? renderAddTask() : renderTasks();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const urgent   = D.tasks.filter(t=>!t.done&&(t.priority==="urgent"||daysUntil(t.due)<30));
+  const totalMo  = D.subs.filter(s=>s.active).reduce((s,sub)=>s+moPrice(sub),0);
+  const insAlert = D.insurance.filter(i=>daysUntil(i.renewal)<60).length;
+  const vehAlert = D.vehicles.filter(v=>daysUntil(v.mot)<60||daysUntil(v.insurance)<60).length;
+  const openTasks= D.tasks.filter(t=>!t.done).length;
+
+  let html = "";
+
+  if (urgent.length) {
+    html += `<div class="alert-banner"><div class="alert-title">⚠ NEEDS ATTENTION</div>`;
+    urgent.slice(0,4).forEach(t => {
+      html += `<div class="row" style="cursor:pointer" onclick="openTaskDetail(${t.id})">
+        <div><div class="row-label">${esc(t.title)}</div><div class="row-sub">${esc(t.owner)}</div></div>
+        <div class="row-right"><span class="badge badge-red">${esc(t.due)}</span></div>
+      </div>`;
+    });
+    if (urgent.length>4) html += `<div style="font-size:12px;color:var(--red);margin-top:8px">+${urgent.length-4} more tasks</div>`;
+    html += `</div>`;
+  }
+
+  html += `<div class="grid2">
+    <div class="stat-card card-accent-blue" onclick="showView('subs')">
+      <div class="stat-num" style="color:var(--blue)">£${totalMo.toFixed(0)}</div>
+      <div class="stat-label">Monthly subs</div>
+      <div class="stat-sub">${D.subs.filter(s=>s.active).length} active services</div>
+    </div>
+    <div class="stat-card ${insAlert?'card-accent-red':'card-accent-green'}" onclick="showView('insurance')">
+      <div class="stat-num" style="color:${insAlert?'var(--red)':'var(--green)'}">${insAlert}</div>
+      <div class="stat-label">Insurance alerts</div>
+      <div class="stat-sub">renewals within 60 days</div>
+    </div>
+    <div class="stat-card ${openTasks?'card-accent-amber':'card-accent-green'}" onclick="showView('tasks')">
+      <div class="stat-num" style="color:${openTasks?'var(--amber)':'var(--green)'}">${openTasks}</div>
+      <div class="stat-label">Open tasks</div>
+      <div class="stat-sub">${urgent.length} urgent</div>
+    </div>
+    <div class="stat-card ${vehAlert?'card-accent-amber':'card-accent-green'}" onclick="showView('property')">
+      <div class="stat-num" style="color:${vehAlert?'var(--amber)':'var(--green)'}">${vehAlert}</div>
+      <div class="stat-label">Vehicle alerts</div>
+      <div class="stat-sub">MOT or insurance due</div>
+    </div>
+  </div>`;
+
+  const sections = [
+    {v:"insurance",icon:"🛡",label:"Insurance",count:D.insurance.length+"  policies",alert:insAlert},
+    {v:"subs",icon:"↻",label:"Subscriptions",count:`£${totalMo.toFixed(0)}/mo · ${D.subs.filter(s=>s.active).length} active`,alert:0},
+    {v:"property",icon:"⌂",label:"Property & Vehicles",count:`${D.property.length} property · ${D.vehicles.length} vehicles`,alert:vehAlert},
+    {v:"health",icon:"♥",label:"Health",count:`${D.health.length} family members`,alert:0},
+    {v:"tasks",icon:"✓",label:"Tasks",count:`${openTasks} open · ${urgent.length} urgent`,alert:urgent.length},
+  ];
+
+  html += `<div class="section-hdr">SECTIONS</div>`;
+  sections.forEach(s => {
+    html += `<div class="card card-tap" onclick="showView('${s.v}')">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="font-size:24px;width:36px;text-align:center">${s.icon}</div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:600">${s.label}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${s.count}</div>
+        </div>
+        ${s.alert?`<span class="badge badge-red">${s.alert}</span>`:""}
+        <div style="color:var(--dim);font-size:20px">›</div>
+      </div>
+    </div>`;
+  });
+
+  return html;
+}
+
+// ── INSURANCE ─────────────────────────────────────────────────────────────────
+function renderInsurance() {
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="section-hdr" style="margin:0">${D.insurance.length} POLICIES</div>
+    <button class="btn-ghost" onclick="openAddInsurance()">+ Add</button>
+  </div>`;
+
+  D.insurance.forEach(p => {
+    const days = daysUntil(p.renewal);
+    const b    = urgencyBadge(days);
+    const ac   = accentClass(days);
+    html += `<div class="card card-tap ${ac}" onclick="openInsuranceDetail(${p.id})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div style="font-size:15px;font-weight:600;flex:1;margin-right:8px">${esc(p.name)}</div>
+        <span class="badge ${b.cls}">${b.txt==="999d"?"Ongoing":b.txt}</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:4px">${esc(p.insurer)} · ${esc(p.premium)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="badge badge-muted">${esc(p.owner)}</span>
+        <span style="font-size:12px;color:var(--muted)">${esc(p.renewal)}</span>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+function openInsuranceDetail(id) {
+  detailItem = D.insurance.find(p=>p.id===id);
+  detailSection = "insurance";
+  renderView();
+}
+
+function renderInsuranceDetail() {
+  const p = detailItem;
+  const days = daysUntil(p.renewal);
+  const b = urgencyBadge(days);
+  return `<div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <button class="btn-ghost" onclick="detailItem=null;renderView()">‹ Back</button>
+      <button class="btn-danger" onclick="deleteItem('insurance',${p.id})">Delete</button>
+    </div>
+    <div class="card">
+      <div style="font-size:20px;font-weight:700;margin-bottom:4px">${esc(p.name)}</div>
+      <span class="badge ${b.cls}" style="margin-bottom:14px;display:inline-block">${b.txt==="999d"?"Ongoing":b.txt+" days"}</span>
+      ${detailRow("Insurer", p.insurer)}
+      ${detailRow("Premium", p.premium)}
+      ${detailRow("Renewal", p.renewal)}
+      ${detailRow("Owner", p.owner)}
+      ${p.notes?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);line-height:1.6">${esc(p.notes)}</div>`:""}
+    </div>
+    ${editInsuranceForm(p)}
+  </div>`;
+}
+
+function editInsuranceForm(p) {
+  return `<div class="card">
+    <div class="section-hdr">EDIT</div>
+    <div class="field-label">Policy Name</div>
+    <input class="field-input" id="ei-name" value="${esc(p.name)}" />
+    <div class="field-label">Insurer</div>
+    <input class="field-input" id="ei-insurer" value="${esc(p.insurer)}" />
+    <div class="field-label">Premium</div>
+    <input class="field-input" id="ei-premium" value="${esc(p.premium)}" />
+    <div class="field-label">Renewal Date (DD Mon YYYY or Ongoing)</div>
+    <input class="field-input" id="ei-renewal" value="${esc(p.renewal)}" />
+    <div class="field-label">Owner</div>
+    <input class="field-input" id="ei-owner" value="${esc(p.owner)}" />
+    <div class="field-label">Notes</div>
+    <textarea class="field-input" id="ei-notes">${esc(p.notes)}</textarea>
+    <button class="btn-primary" onclick="saveInsurance(${p.id})">Save Changes</button>
+  </div>`;
+}
+
+function saveInsurance(id) {
+  const p = D.insurance.find(x=>x.id===id);
+  p.name    = document.getElementById("ei-name").value;
+  p.insurer = document.getElementById("ei-insurer").value;
+  p.premium = document.getElementById("ei-premium").value;
+  p.renewal = document.getElementById("ei-renewal").value;
+  p.owner   = document.getElementById("ei-owner").value;
+  p.notes   = document.getElementById("ei-notes").value;
+  saveData(); detailItem = p; alert("Saved ✓");
+}
+
+function openAddInsurance() {
+  const name    = prompt("Policy name:");       if (!name) return;
+  const insurer = prompt("Insurer:");           if (!insurer) return;
+  const premium = prompt("Premium (e.g. £400/yr):");
+  const renewal = prompt("Renewal date (e.g. 01 Jun 2026 or Ongoing):");
+  const owner   = prompt("Owner (Kieren / Partner / Joint):");
+  const notes   = prompt("Notes (optional):") || "";
+  D.insurance.push({ id:++D.nextId, name, insurer, premium:premium||"", renewal:renewal||"", owner:owner||"Joint", notes });
+  saveData(); renderView();
+}
+
+// ── SUBSCRIPTIONS ─────────────────────────────────────────────────────────────
+function renderSubs() {
+  const active   = D.subs.filter(s=>s.active);
+  const inactive = D.subs.filter(s=>!s.active);
+  const totalMo  = active.reduce((s,sub)=>s+moPrice(sub),0);
+  const totalYr  = totalMo * 12;
+
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="section-hdr" style="margin:0">${active.length} ACTIVE</div>
+    <button class="btn-ghost" onclick="openAddSub()">+ Add</button>
+  </div>
+  <div class="card card-accent-blue" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between">
+      <div><div style="font-size:22px;font-weight:700;color:var(--blue)">£${totalMo.toFixed(2)}</div><div style="font-size:12px;color:var(--muted)">per month</div></div>
+      <div style="text-align:right"><div style="font-size:22px;font-weight:700;color:var(--blue)">£${totalYr.toFixed(0)}</div><div style="font-size:12px;color:var(--muted)">per year</div></div>
+    </div>
+  </div>`;
+
+  // Group by category
+  const cats = [...new Set(active.map(s=>s.cat))].sort();
+  cats.forEach(cat => {
+    const items = active.filter(s=>s.cat===cat);
+    const catTotal = items.reduce((s,sub)=>s+moPrice(sub),0);
+    html += `<div class="section-hdr">${cat.toUpperCase()} · £${catTotal.toFixed(2)}/mo</div>`;
+    items.forEach(s => {
+      const days = daysUntil(s.next);
+      const b = urgencyBadge(days);
+      html += `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:600">${esc(s.name)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(s.owner)} · next ${esc(s.next)}</div>
+          </div>
+          <div style="text-align:right;display:flex;align-items:center;gap:8px">
+            <div>
+              <div style="font-size:14px;font-weight:600">£${s.amount}<span style="font-size:11px;color:var(--muted)">/${s.period}</span></div>
+              <div style="font-size:11px;color:var(--muted)">£${moPrice(s).toFixed(2)}/mo</div>
+            </div>
+            <button class="toggle ${s.active?'on':'off'}" onclick="toggleSub(${s.id})"></button>
+          </div>
+        </div>
+      </div>`;
+    });
+  });
+
+  if (inactive.length) {
+    html += `<div class="section-hdr" style="margin-top:8px">INACTIVE (${inactive.length})</div>`;
+    inactive.forEach(s => {
+      html += `<div class="card" style="opacity:.5">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:14px;font-weight:600;text-decoration:line-through">${esc(s.name)}</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:13px;color:var(--muted)">£${s.amount}/${s.period}</span>
+            <button class="toggle off" onclick="toggleSub(${s.id})"></button>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+
+  return html;
+}
+
+function toggleSub(id) {
+  const s = D.subs.find(x=>x.id===id);
+  s.active = !s.active;
+  saveData(); renderView();
+}
+
+function openAddSub() {
+  const name   = prompt("Service name:");    if (!name) return;
+  const amount = prompt("Amount (e.g. 9.99):");
+  const period = prompt("Period (mo or yr):");
+  const next   = prompt("Next payment date (DD Mon YYYY):");
+  const owner  = prompt("Owner (Kieren / Partner / Joint):");
+  const cat    = prompt("Category (Entertainment / Tech / Health / Shopping):");
+  D.subs.push({ id:++D.nextId, name, amount:amount||"0", period:period||"mo", next:next||"", owner:owner||"Joint", cat:cat||"Other", active:true });
+  saveData(); renderView();
+}
+
+// ── PROPERTY & VEHICLES ───────────────────────────────────────────────────────
+function renderProperty() {
+  let html = `<div class="section-hdr">PROPERTY</div>`;
+  D.property.forEach(p => {
+    const rateEnd = daysUntil(p.rateEnd);
+    const ac = accentClass(rateEnd);
+    html += `<div class="card card-tap ${ac}" onclick="openPropertyDetail(${p.id})">
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">${esc(p.name)}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">${esc(p.address)}</div>
+      ${detailRow("Mortgage","£"+esc(p.mortgage))}
+      ${detailRow("Rate",esc(p.rate)+" · ends "+esc(p.rateEnd))}
+      ${detailRow("Lender",esc(p.lender))}
+      ${detailRow("Est. value",esc(p.value))}
+      ${rateEnd < 365 ? `<div style="margin-top:10px"><span class="badge badge-amber">Rate ends in ${rateEnd} days — review remortgage</span></div>` : ""}
+    </div>`;
+  });
+
+  html += `<div class="section-hdr" style="margin-top:8px">VEHICLES</div>`;
+  D.vehicles.forEach(v => {
+    const motDays = daysUntil(v.mot);
+    const insDays = daysUntil(v.insurance);
+    const taxDays = daysUntil(v.tax);
+    const worstDays = Math.min(motDays, insDays, taxDays);
+    const ac = accentClass(worstDays);
+    html += `<div class="card card-tap ${ac}" onclick="openVehicleDetail(${v.id})">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div>
+          <div style="font-size:16px;font-weight:700">${esc(v.make)} ${esc(v.model)}</div>
+          <div style="font-size:13px;color:var(--muted)">${esc(v.reg)} · ${esc(v.owner)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${vehiclePill("MOT", v.mot, motDays)}
+        ${vehiclePill("Tax", v.tax, taxDays)}
+        ${vehiclePill("Insurance", v.insurance, insDays)}
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+function vehiclePill(label, date, days) {
+  const cls = days<30?"badge-red":days<60?"badge-amber":days<90?"badge-blue":"badge-green";
+  return `<span class="badge ${cls}">${label}: ${days<999?days+"d":esc(date)}</span>`;
+}
+
+function openPropertyDetail(id) {
+  detailItem = D.property.find(p=>p.id===id);
+  detailSection = "property";
+  renderView();
+}
+
+function openVehicleDetail(id) {
+  detailItem = D.vehicles.find(v=>v.id===id);
+  detailSection = "vehicle";
+  renderView();
+}
+
+function renderPropertyDetail() {
+  const p = detailItem;
+  if (detailSection === "vehicle") {
+    return `<div>
+      <button class="btn-ghost" onclick="detailItem=null;detailSection=null;renderView()" style="margin-bottom:16px">‹ Back</button>
+      <div class="card">
+        <div style="font-size:20px;font-weight:700;margin-bottom:4px">${esc(p.make)} ${esc(p.model)}</div>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:14px">${esc(p.reg)} · ${esc(p.owner)}</div>
+        ${detailRow("MOT due", p.mot+" ("+daysUntil(p.mot)+"d)")}
+        ${detailRow("Road tax", p.tax+" ("+daysUntil(p.tax)+"d)")}
+        ${detailRow("Insurance", p.insurance+" ("+daysUntil(p.insurance)+"d)")}
+        ${detailRow("Next service", p.service)}
+        ${p.notes?`<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.6">${esc(p.notes)}</div>`:""}
+      </div>
+    </div>`;
+  }
+  return `<div>
+    <button class="btn-ghost" onclick="detailItem=null;detailSection=null;renderView()" style="margin-bottom:16px">‹ Back</button>
+    <div class="card">
+      <div style="font-size:20px;font-weight:700;margin-bottom:14px">${esc(p.name)}</div>
+      ${detailRow("Address", p.address)}
+      ${detailRow("Est. value", p.value)}
+      ${detailRow("Mortgage", p.mortgage)}
+      ${detailRow("Mortgage end", p.mortgageEnd)}
+      ${detailRow("Lender", p.lender)}
+      ${detailRow("Rate", p.rate)}
+      ${detailRow("Rate end", p.rateEnd)}
+      ${p.notes?`<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.6">${esc(p.notes)}</div>`:""}
+    </div>
+  </div>`;
+}
+
+// ── HEALTH ────────────────────────────────────────────────────────────────────
+function renderHealth() {
+  let html = `<div class="section-hdr">${D.health.length} FAMILY MEMBERS</div>`;
+  D.health.forEach(h => {
+    html += `<div class="card card-tap card-accent-purple" onclick="openHealthDetail(${h.id})">
+      <div style="font-size:17px;font-weight:700;margin-bottom:8px">${esc(h.member)}</div>
+      ${detailRow("GP", h.gp)}
+      ${detailRow("Dentist next", h.dentist)}
+      ${detailRow("Optician next", h.optician)}
+      ${h.meds ? `<div style="margin-top:8px"><span class="badge badge-orange">Meds: ${esc(h.meds)}</span></div>` : ""}
+    </div>`;
+  });
+  return html;
+}
+
+function openHealthDetail(id) {
+  detailItem = D.health.find(h=>h.id===id);
+  detailSection = "health";
+  renderView();
+}
+
+function renderHealthDetail() {
+  const h = detailItem;
+  return `<div>
+    <button class="btn-ghost" onclick="detailItem=null;renderView()" style="margin-bottom:16px">‹ Back</button>
+    <div class="card">
+      <div style="font-size:20px;font-weight:700;margin-bottom:14px">${esc(h.member)}</div>
+      ${detailRow("GP", h.gp)}
+      ${detailRow("NHS Number", h.nhs)}
+      ${detailRow("Blood Type", h.blood)}
+      ${detailRow("Next dentist", h.dentist)}
+      ${detailRow("Next optician", h.optician)}
+      ${h.meds?detailRow("Medications",h.meds):""}
+      ${h.notes?`<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.6">${esc(h.notes)}</div>`:""}
+    </div>
+    <div class="card">
+      <div class="section-hdr">EDIT</div>
+      <div class="field-label">GP</div>
+      <input class="field-input" id="eh-gp" value="${esc(h.gp)}" />
+      <div class="field-label">Next dentist appointment</div>
+      <input class="field-input" id="eh-dentist" value="${esc(h.dentist)}" />
+      <div class="field-label">Next optician appointment</div>
+      <input class="field-input" id="eh-optician" value="${esc(h.optician)}" />
+      <div class="field-label">Medications</div>
+      <input class="field-input" id="eh-meds" value="${esc(h.meds)}" />
+      <div class="field-label">Notes</div>
+      <textarea class="field-input" id="eh-notes">${esc(h.notes)}</textarea>
+      <button class="btn-primary" onclick="saveHealth(${h.id})">Save</button>
+    </div>
+  </div>`;
+}
+
+function saveHealth(id) {
+  const h = D.health.find(x=>x.id===id);
+  h.gp       = document.getElementById("eh-gp").value;
+  h.dentist  = document.getElementById("eh-dentist").value;
+  h.optician = document.getElementById("eh-optician").value;
+  h.meds     = document.getElementById("eh-meds").value;
+  h.notes    = document.getElementById("eh-notes").value;
+  saveData(); detailItem = h; alert("Saved ✓");
+}
+
+// ── TASKS ─────────────────────────────────────────────────────────────────────
+function renderTasks() {
+  const open = D.tasks.filter(t=>!t.done).sort((a,b)=>{
+    const po = {urgent:0,high:1,medium:2,low:3};
+    return (po[a.priority]||2)-(po[b.priority]||2);
+  });
+  const done = D.tasks.filter(t=>t.done);
+
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="section-hdr" style="margin:0">${open.length} OPEN TASKS</div>
+    <button class="btn-ghost" onclick="openAddTask()">+ Add</button>
+  </div>`;
+
+  open.forEach(t => {
+    const days = daysUntil(t.due);
+    const pc   = {urgent:"var(--red)",high:"var(--amber)",medium:"var(--blue)",low:"var(--muted)"}[t.priority]||"var(--muted)";
+    html += `<div class="card" style="display:flex;gap:12px;align-items:flex-start">
+      <div class="checkbox" onclick="toggleTask(${t.id})"></div>
+      <div style="flex:1;cursor:pointer" onclick="openTaskDetail(${t.id})">
+        <div style="font-size:14px;font-weight:600;margin-bottom:3px">${esc(t.title)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge ${priorityBadge(t.priority)}">${t.priority}</span>
+          <span class="badge badge-muted">${esc(t.owner)}</span>
+          <span style="font-size:12px;color:${days<30?'var(--red)':days<60?'var(--amber)':'var(--muted)'}">${esc(t.due)}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  if (done.length) {
+    html += `<div class="section-hdr" style="margin-top:12px">COMPLETED (${done.length})</div>`;
+    done.forEach(t => {
+      html += `<div class="card" style="display:flex;gap:12px;align-items:center;opacity:.5">
+        <div class="checkbox checked" onclick="toggleTask(${t.id})">✓</div>
+        <div style="font-size:14px;text-decoration:line-through;color:var(--muted)">${esc(t.title)}</div>
+      </div>`;
+    });
+  }
+
+  return html;
+}
+
+function toggleTask(id) {
+  const t = D.tasks.find(x=>x.id===id);
+  t.done = !t.done;
+  saveData(); updateTasksBadge(); renderView();
+}
+
+function openTaskDetail(id) {
+  detailItem = D.tasks.find(t=>t.id===id);
+  detailSection = "task";
+  currentView = "tasks";
+  renderTaskDetail();
+}
+
+function renderTaskDetail() {
+  const t = detailItem;
+  const days = daysUntil(t.due);
+  document.getElementById("main-content").innerHTML = `
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+        <button class="btn-ghost" onclick="detailItem=null;renderView()">‹ Back</button>
+        <button class="btn-danger" onclick="deleteItem('tasks',${t.id})">Delete</button>
+      </div>
+      <div class="card">
+        <div style="font-size:18px;font-weight:700;margin-bottom:10px">${esc(t.title)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+          <span class="badge ${priorityBadge(t.priority)}">${t.priority}</span>
+          <span class="badge badge-muted">${esc(t.owner)}</span>
+          <span class="badge ${days<30?'badge-red':days<60?'badge-amber':'badge-blue'}">${esc(t.due)}</span>
+        </div>
+        ${t.notes?`<div style="font-size:13px;color:var(--muted);line-height:1.6">${esc(t.notes)}</div>`:""}
+      </div>
+      <div class="card">
+        <div class="section-hdr">EDIT</div>
+        <div class="field-label">Title</div>
+        <input class="field-input" id="et-title" value="${esc(t.title)}" />
+        <div class="field-label">Due Date</div>
+        <input class="field-input" id="et-due" value="${esc(t.due)}" />
+        <div class="field-label">Owner</div>
+        <input class="field-input" id="et-owner" value="${esc(t.owner)}" />
+        <div class="field-label">Priority</div>
+        <select class="field-input" id="et-priority">
+          ${["urgent","high","medium","low"].map(p=>`<option value="${p}" ${t.priority===p?"selected":""}>${p}</option>`).join("")}
+        </select>
+        <div class="field-label">Notes</div>
+        <textarea class="field-input" id="et-notes">${esc(t.notes)}</textarea>
+        <button class="btn-primary" onclick="saveTask(${t.id})">Save</button>
+      </div>
+    </div>`;
+}
+
+function saveTask(id) {
+  const t = D.tasks.find(x=>x.id===id);
+  t.title    = document.getElementById("et-title").value;
+  t.due      = document.getElementById("et-due").value;
+  t.owner    = document.getElementById("et-owner").value;
+  t.priority = document.getElementById("et-priority").value;
+  t.notes    = document.getElementById("et-notes").value;
+  saveData(); updateTasksBadge(); detailItem = t; alert("Saved ✓");
+}
+
+function openAddTask() {
+  const title    = prompt("Task name:");    if (!title) return;
+  const due      = prompt("Due date (DD Mon YYYY):");
+  const owner    = prompt("Owner (Kieren / Partner / Joint):");
+  const priority = prompt("Priority (urgent / high / medium / low):") || "medium";
+  const notes    = prompt("Notes (optional):") || "";
+  const cat      = prompt("Category (Insurance / Finance / Vehicles / Health):") || "Other";
+  D.tasks.push({ id:++D.nextId, title, due:due||"", owner:owner||"Joint", priority, done:false, cat, notes });
+  saveData(); updateTasksBadge(); renderView();
+}
+
+// ── SHARED HELPERS ────────────────────────────────────────────────────────────
+function detailRow(label, value) {
+  if (!value) return "";
+  return `<div class="row">
+    <div class="row-sub">${esc(label)}</div>
+    <div class="row-right row-val">${esc(value)}</div>
+  </div>`;
+}
+
+function deleteItem(section, id) {
+  if (!confirm("Delete this item? This cannot be undone.")) return;
+  D[section] = D[section].filter(x=>x.id!==id);
+  saveData(); detailItem=null; detailSection=null; renderView();
+}
+
+// ── SERVICE WORKER REG ────────────────────────────────────────────────────────
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+
+// Auto-unlock check on load
+if (sessionStorage.getItem("windsor_auth") === "1") {
+  document.getElementById("lock").style.display = "none";
+  document.getElementById("app").classList.add("visible");
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("pin-input").focus();
+  });
+}
+</script>
+</body>
+</html>
