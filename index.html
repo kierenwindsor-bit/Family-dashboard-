@@ -271,7 +271,7 @@
 <script>
 // ── PASSWORD (SHA-256 of your chosen PIN) ────────────────────────────────────
 // Default PIN: 2610  (change by running: hashPin('yourpin') in console and updating HASH below)
-const HASH = "8bce5bb3f70b3a10b02d3ac30e0c7e4f4e7c6c77fdc6e5d1db4e8e38f3e8e25a"; // SHA256 of "2610"
+const HASH = "2f57a2e309c463513b962750096f4389e229001dccc19afcb95ff98c70e14d09"; // SHA256 of "1602"
 
 async function hashPin(pin) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
@@ -308,49 +308,13 @@ if (sessionStorage.getItem("windsor_auth") === "1") {
 const STORE_KEY = "windsor_data_v1";
 
 const DEFAULT_DATA = {
-  insurance: [
-    { id:1, name:"Home Insurance",          insurer:"Aviva",          premium:"£420/yr",  renewal:"15 Jun 2026", owner:"Joint",   notes:"3-bed Bristol. £500k buildings, £40k contents." },
-    { id:2, name:"Car Insurance — Kieren",   insurer:"Direct Line",    premium:"£780/yr",  renewal:"03 May 2026", owner:"Kieren",  notes:"BMW. Fully comp. Excess £250." },
-    { id:3, name:"Car Insurance — Partner",  insurer:"Admiral",        premium:"£640/yr",  renewal:"22 Apr 2026", owner:"Partner", notes:"VW Golf. Fully comp. Excess £300." },
-    { id:4, name:"Life Insurance",           insurer:"Legal & General", premium:"£38/mo",  renewal:"Ongoing",     owner:"Joint",   notes:"£500k cover. Review at 60." },
-    { id:5, name:"Income Protection",        insurer:"Vitality",       premium:"£62/mo",   renewal:"Ongoing",     owner:"Kieren",  notes:"75% salary. 13-week deferred." },
-    { id:6, name:"Travel Insurance",         insurer:"Staysure",       premium:"£180/yr",  renewal:"01 Aug 2026", owner:"Joint",   notes:"Annual worldwide. Pre-existing conditions covered." },
-  ],
-  subs: [
-    { id:1, name:"Netflix",        amount:"£17.99", period:"mo", next:"01 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
-    { id:2, name:"Spotify Family", amount:"£19.99", period:"mo", next:"14 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
-    { id:3, name:"Amazon Prime",   amount:"£95",    period:"yr", next:"12 Jun 2026", owner:"Joint",   cat:"Shopping",      active:true  },
-    { id:4, name:"Apple iCloud",   amount:"£2.99",  period:"mo", next:"28 Apr 2026", owner:"Kieren",  cat:"Tech",          active:true  },
-    { id:5, name:"Microsoft 365",  amount:"£99",    period:"yr", next:"18 Sep 2026", owner:"Kieren",  cat:"Tech",          active:true  },
-    { id:6, name:"Sky TV",         amount:"£54",    period:"mo", next:"01 May 2026", owner:"Joint",   cat:"Entertainment", active:true  },
-    { id:7, name:"Claude Pro",     amount:"£18",    period:"mo", next:"07 May 2026", owner:"Kieren",  cat:"Tech",          active:true  },
-    { id:8, name:"Gym",            amount:"£45",    period:"mo", next:"01 May 2026", owner:"Kieren",  cat:"Health",        active:true  },
-  ],
-  property: [
-    { id:1, name:"Bristol Home", address:"BS9, Bristol", type:"Property",
-      mortgage:"£1,247/mo", mortgageEnd:"Mar 2041", lender:"Nationwide",
-      rate:"4.2% fixed", rateEnd:"Mar 2027", value:"£480,000",
-      notes:"Fixed rate ends Mar 2027 — start remortgage review Oct 2026." },
-  ],
-  vehicles: [
-    { id:1, make:"BMW",  model:"3 Series", reg:"KW21 XXX", owner:"Kieren",  mot:"31 Jul 2026", tax:"01 Jun 2026", service:"Oct 2026", insurance:"03 May 2026", notes:"Last service Oct 2025 at BMW Bristol." },
-    { id:2, make:"VW",   model:"Golf",     reg:"PA19 XXX", owner:"Partner", mot:"14 Sep 2026", tax:"01 Mar 2027", service:"Jan 2027", insurance:"22 Apr 2026", notes:"" },
-  ],
-  health: [
-    { id:1, member:"Kieren",  gp:"Dr Ahmed, Westbury Park Surgery", nhs:"XXX-XXX-XXXX", blood:"A+", dentist:"Jun 2026", optician:"Aug 2026", meds:"", notes:"" },
-    { id:2, member:"Partner", gp:"Dr Ahmed, Westbury Park Surgery", nhs:"XXX-XXX-XXXX", blood:"O+", dentist:"Aug 2026", optician:"Nov 2026", meds:"", notes:"" },
-  ],
-  tasks: [
-    { id:1, title:"Partner car insurance renewal", owner:"Partner", due:"22 Apr 2026", priority:"urgent", done:false, cat:"Insurance", notes:"Admiral renews 22 Apr — get quotes now." },
-    { id:2, title:"Kieren car insurance renewal",  owner:"Kieren",  due:"03 May 2026", priority:"high",   done:false, cat:"Insurance", notes:"Direct Line renews 03 May." },
-    { id:3, title:"Car road tax — BMW",            owner:"Kieren",  due:"01 Jun 2026", priority:"medium", done:false, cat:"Vehicles",  notes:"DVLA direct debit — confirm set up." },
-    { id:4, title:"Dentist — Kieren",              owner:"Kieren",  due:"01 Jun 2026", priority:"medium", done:false, cat:"Health",    notes:"Annual checkup due." },
-    { id:5, title:"Home insurance renewal",        owner:"Joint",   due:"15 Jun 2026", priority:"medium", done:false, cat:"Insurance", notes:"Aviva renews 15 Jun — shop around." },
-    { id:6, title:"MOT — BMW",                     owner:"Kieren",  due:"31 Jul 2026", priority:"medium", done:false, cat:"Vehicles",  notes:"Book by July." },
-    { id:7, title:"Review Sky TV contract",        owner:"Joint",   due:"01 Jun 2026", priority:"low",    done:false, cat:"Finance",   notes:"Check for better deals." },
-    { id:8, title:"Remortgage review",             owner:"Kieren",  due:"01 Oct 2026", priority:"high",   done:false, cat:"Finance",   notes:"Rate ends Mar 2027 — start looking Oct 2026." },
-  ],
-  nextId: 100,
+  insurance:    [],
+  subs:         [],
+  property:     [],
+  vehicles:     [],
+  health:       [],
+  tasks:        [],
+  nextId:       1,
 };
 
 function loadData() {
